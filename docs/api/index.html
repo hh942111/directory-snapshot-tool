@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Directory Snapshot Tool - API Documentation</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 2rem;
+            border-radius: 10px;
+        }
+        .nav {
+            background: white;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .nav ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .nav a {
+            color: #667eea;
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            transition: background-color 0.3s;
+        }
+        .nav a:hover {
+            background-color: #f0f4ff;
+        }
+        .section {
+            background: white;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .method {
+            border-left: 4px solid #667eea;
+            padding-left: 1rem;
+            margin-bottom: 2rem;
+        }
+        .method-signature {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 1rem;
+            overflow-x: auto;
+        }
+        .parameter {
+            background: #fff3cd;
+            padding: 0.5rem;
+            margin: 0.5rem 0;
+            border-left: 3px solid #ffc107;
+        }
+        .return-type {
+            background: #d1ecf1;
+            padding: 0.5rem;
+            margin: 0.5rem 0;
+            border-left: 3px solid #17a2b8;
+        }
+        .example {
+            background: #d4edda;
+            padding: 1rem;
+            border-left: 3px solid #28a745;
+            margin: 1rem 0;
+        }
+        .example code {
+            background: none;
+            padding: 0;
+        }
+        code {
+            background: #f8f9fa;
+            padding: 0.2rem 0.4rem;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+        h1, h2, h3 {
+            color: #333;
+        }
+        h2 {
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 0.5rem;
+        }
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            background: #667eea;
+            color: white;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            margin-right: 0.5rem;
+        }
+        .async-badge {
+            background: #28a745;
+        }
+        .event-badge {
+            background: #fd7e14;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Directory Snapshot Tool</h1>
+            <p>Complete API Documentation</p>
+            <p>Version 1.0.0 | .NET 8.0</p>
+        </div>
+
+        <nav class="nav">
+            <ul>
+                <li><a href="#overview">Overview</a></li>
+                <li><a href="#snapshot-service">Snapshot Service</a></li>
+                <li><a href="#hotkey-service">Hotkey Service</a></li>
+                <li><a href="#screenshot-service">Screenshot Service</a></li>
+                <li><a href="#config-service">Configuration Service</a></li>
+                <li><a href="#file-operations">File Operations</a></li>
+                <li><a href="#models">Data Models</a></li>
+                <li><a href="#examples">Examples</a></li>
+            </ul>
+        </nav>
+
+        <section id="overview" class="section">
+            <h2>API Overview</h2>
+            <p>The Directory Snapshot Tool provides a comprehensive set of APIs for managing directory snapshots, global hotkeys, screenshot capture, and configuration management. All APIs are built on .NET 8.0 and follow async/await patterns for optimal performance.</p>
+
+            <h3>Core Interfaces</h3>
+            <ul>
+                <li><strong>ISnapshotService</strong> - Manages snapshot creation, restoration, and lifecycle</li>
+                <li><strong>IHotkeyService</strong> - Handles global hotkey registration and management</li>
+                <li><strong>IScreenshotService</strong> - Provides screenshot capture capabilities</li>
+                <li><strong>IDirectoryConfigService</strong> - Manages directory configurations</li>
+                <li><strong>IApplicationConfigService</strong> - Handles application-wide settings</li>
+                <li><strong>IFileOperationsService</strong> - File system operations with progress tracking</li>
+            </ul>
+
+            <h3>Key Features</h3>
+            <ul>
+                <li>Async/await pattern throughout for non-blocking operations</li>
+                <li>Comprehensive error handling with detailed result objects</li>
+                <li>Progress reporting for long-running operations</li>
+                <li>Event-driven architecture for UI responsiveness</li>
+                <li>Cancellation token support for operation cancellation</li>
+            </ul>
+        </section>
+
+        <section id="snapshot-service" class="section">
+            <h2>ISnapshotService</h2>
+            <p>Core service for managing directory snapshots including creation, restoration, and management operations.</p>
+
+            <div class="method">
+                <h3><span class="badge async-badge">Async</span>CreateSnapshotAsync</h3>
+                <p>Creates a new snapshot of the specified directory with optional screenshot and metadata.</p>
+
+                <div class="method-signature">
+Task&lt;SnapshotResult&gt; CreateSnapshotAsync(
+    Guid directoryId,
+    string title,
+    string? description = null,
+    string? screenshotPath = null,
+    CancellationToken cancellationToken = default
+);
+                </div>
+
+                <div class="parameter">
+                    <strong>Parameters:</strong><br>
+                    • <code>directoryId</code> - Unique identifier for the target directory configuration<br>
+                    • <code>title</code> - User-provided descriptive title for the snapshot<br>
+                    • <code>description</code> - Optional detailed description<br>
+                    • <code>screenshotPath</code> - Path to captured screenshot file<br>
+                    • <code>cancellationToken</code> - Token to cancel the operation
+                </div>
+
+                <div class="return-type">
+                    <strong>Returns:</strong> <code>SnapshotResult</code> containing success status and snapshot information
+                </div>
+
+                <div class="example">
+                    <strong>Example:</strong>
+                    <pre><code>var result = await snapshotService.CreateSnapshotAsync(
+    directoryId: Guid.Parse("123e4567-e89b-12d3-a456-426614174000"),
+    title: "Feature Implementation Complete",
+    description: "Completed user authentication feature",
+    screenshotPath: @"C:\temp\screenshot.png"
+);</code></pre>
+                </div>
+            </div>
+
+            <div class="method">
+                <h3><span class="badge async-badge">Async</span>CreateQuickSnapshotAsync</h3>
+                <p>Creates a snapshot with auto-generated title based on timestamp for rapid saving.</p>
+
+                <div class="method-signature">
+Task&lt;SnapshotResult&gt; CreateQuickSnapshotAsync(
+    Guid directoryId,
+    string? screenshotPath = null,
+    CancellationToken cancellationToken = default
+);
+                </div>
+            </div>
+
+            <div class="method">
+                <h3><span class="badge async-badge">Async</span>RestoreSnapshotAsync</h3>
+                <p>Restores a specific snapshot to its original directory location with optional backup.</p>
+
+                <div class="method-signature">
+Task&lt;RestoreResult&gt; RestoreSnapshotAsync(
+    Guid snapshotId,
+    bool createBackup = true,
+    CancellationToken cancellationToken = default
+);
+                </div>
+
+                <div class="return-type">
+                    <strong>Returns:</strong> <code>RestoreResult</code> with success status, backup information, and restore statistics
+                </div>
+            </div>
+
+            <div class="method">
+                <h3><span class="badge async-badge">Async</span>GetSnapshotsAsync</h3>
+                <p>Retrieves all snapshots for a directory, ordered by creation date (newest first).</p>
+
+                <div class="method-signature">
+Task&lt;IEnumerable&lt;SnapshotInfo&gt;&gt; GetSnapshotsAsync(Guid directoryId);
+                </div>
+            </div>
+
+            <div class="method">
+                <h3><span class="badge async-badge">Async</span>SearchSnapshotsAsync</h3>
+                <p>Searches snapshots by title, description, or tags using flexible text matching.</p>
+
+                <div class="method-signature">
+Task&lt;IEnumerable&lt;SnapshotInfo&gt;&gt; SearchSnapshotsAsync(Guid directoryId, string searchQuery);
+                </div>
+            </div>
+        </section>
+
+        <section id="hotkey-service" class="section">
+            <h2>IHotkeyService</h2>
+            <p>Manages global hotkey registration and handling for system-wide snapshot operations.</p>
+
+            <div class="method">
+                <h3><span class="badge async-badge">Async</span>RegisterHotkeyAsync</h3>
+                <p>Registers a global hotkey combination with callback action.</p>
+
+                <div class="method-signature">
+Task&lt;bool&gt; RegisterHotkeyAsync(
+    string id,
+    ModifierKeys modifiers,
+    VirtualKey key,
+    Action callback
+);
+                </div>
+
+                <div class="parameter">
+                    <strong>Parameters:</strong><br>
+                    • <code>id</code> - Unique identifier for the hotkey<br>
+                    • <code>modifiers</code> - Modifier keys (Ctrl, Alt, Shift, Win)<br>
+                    • <code>key</code> - Primary key (A-Z, 0-9, F1-F12, etc.)<br>
+                    • <code>callback</code> - Action to execute when hotkey is pressed
+                </div>
+
+                <div class="example">
+                    <strong>Example:</strong>
+                    <pre><code>var success = await hotkeyService.RegisterHotkeyAsync(
+    "save-snapshot",
+    ModifierKeys.Control | ModifierKeys.Alt,
+    VirtualKey.S,
+    () => CreateSnapshot()
+);</code></pre>
+                </div>
+            </div>
+
+            <div class="method">
+                <h3><span class="badge async-badge">Async</span>IsHotkeyAvailableAsync</h3>
+                <p>Checks if a hotkey combination is available for registration (not conflicting with system or other applications).</p>
+
+                <div class="method-signature">
+Task&lt;bool&gt; IsHotkeyAvailableAsync(ModifierKeys modifiers, VirtualKey key);
+                </div>
+            </div>
+
+            <div class="method">
+                <h3>ParseHotkeyString</h3>
+                <p>Converts a human-readable hotkey string to structured components.</p>
+
+                <div class="method-signature">
+HotkeyComponents ParseHotkeyString(string hotkeyString);
+                </div>
+
+                <div class="example">
+                    <strong>Example:</strong>
+                    <pre><code>var components = hotkeyService.ParseHotkeyString("Ctrl+Alt+S");
+// components.Modifiers = Control | Alt
+// components.Key = S</code></pre>
+                </div>
+            </div>
+
+            <div class="method">
+                <h3><span class="badge event-badge">Event</span>HotkeyPressed</h3>
+                <p>Event raised when any registered hotkey is pressed.</p>
+
+                <div class="method-signature">
+event EventHandler&lt;HotkeyPressedEventArgs&gt; HotkeyPressed;
+                </div>
+            </div>
+        </section>
+
+        <section id="screenshot-service" class="section">
+            <h2>IScreenshotService</h2>
+            <p>Provides screenshot capture functionality with multiple capture modes and thumbnail generation.</p>
+
+            <div class="method">
+                <h3><span class="badge async-badge">Async</span>CaptureScreenshotAsync</h3>
+                <p>Captures a screenshot using the specified mode.</p>
+
+                <div class="method-signature">
+Task&lt;ScreenshotResult&gt; CaptureScreenshotAsync(ScreenshotMode mode = ScreenshotMode.PrimaryMonitor);
+                </div>
+
+                <div class="parameter">
+                    <strong>Screenshot Modes:</strong><br>
+                    • <code>PrimaryMonitor</code> - Captures the main display<br>
+                    • <code>ActiveWindow</code> - Captures the currently focused window<br>
+                    • <code>FullDesktop</code> - Captures all monitors as one image<br>
+                    • <code>AllMonitors</code> - Captures each monitor separately
+                </div>
+            </div>
+
+            <div class="method">
+                <h3><span class="badge async-badge">Async</span>CreateThumbnailAsync</h3>
+                <p>Creates a thumbnail from a full-size screenshot for UI display.</p>
+
+                <div class="method-signature">
+Task&lt;bool&gt; CreateThumbnailAsync(
+    string screenshotPath,
+    string thumbnailPath,
+    int maxWidth = 256
+);
+                </div>
+            </div>
+
+            <div class="method">
+                <h3><span class="badge async-badge">Async</span>GetMonitorInfoAsync</h3>
+                <p>Retrieves information about all available monitors.</p>
+
+                <div class="method-signature">
+Task&lt;MonitorInfo[]&gt; GetMonitorInfoAsync();
+                </div>
+            </div>
+        </section>
+
+        <section id="config-service" class="section">
+            <h2>Configuration Services</h2>
+
+            <h3>IDirectoryConfigService</h3>
+            <p>Manages directory-specific configuration including paths, ignore patterns, and settings.</p>
+
+            <h3>IApplicationConfigService</h3>
+            <p>Handles application-wide settings including hotkeys, storage locations, and preferences.</p>
+
+            <div class="method">
+                <h3><span class="badge async-badge">Async</span>LoadConfigurationAsync</h3>
+                <p>Loads configuration from file system with validation.</p>
+
+                <div class="method-signature">
+Task&lt;ConfigurationResult&gt; LoadConfigurationAsync();
+                </div>
+            </div>
+
+            <div class="method">
+                <h3><span class="badge async-badge">Async</span>SaveConfigurationAsync</h3>
+                <p>Saves current configuration to persistent storage.</p>
+
+                <div class="method-signature">
+Task&lt;bool&gt; SaveConfigurationAsync(ConfigurationSettings settings);
+                </div>
+            </div>
+        </section>
+
+        <section id="file-operations" class="section">
+            <h2>IFileOperationsService</h2>
+            <p>Handles file system operations with progress reporting and error handling.</p>
+
+            <div class="method">
+                <h3><span class="badge async-badge">Async</span>CopyDirectoryAsync</h3>
+                <p>Copies directory with progress reporting and cancellation support.</p>
+
+                <div class="method-signature">
+Task&lt;FileOperationResult&gt; CopyDirectoryAsync(
+    string sourcePath,
+    string destinationPath,
+    IProgress&lt;FileOperationProgress&gt;? progress = null,
+    CancellationToken cancellationToken = default
+);
+                </div>
+            </div>
+        </section>
+
+        <section id="models" class="section">
+            <h2>Data Models</h2>
+
+            <h3>SnapshotInfo</h3>
+            <div class="method-signature">
+public class SnapshotInfo
+{
+    public Guid Id { get; set; }
+    public string Title { get; set; }
+    public string? Description { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public string SourceDirectoryPath { get; set; }
+    public string? ScreenshotPath { get; set; }
+    public int FileCount { get; set; }
+    public long TotalSize { get; set; }
+    public bool IsAutoGenerated { get; set; }
+    public IEnumerable&lt;string&gt; Tags { get; set; }
+}
+            </div>
+
+            <h3>SnapshotResult</h3>
+            <div class="method-signature">
+public class SnapshotResult
+{
+    public bool Success { get; set; }
+    public SnapshotInfo? Snapshot { get; set; }
+    public string? ErrorMessage { get; set; }
+    public Exception? Exception { get; set; }
+}
+            </div>
+
+            <h3>RestoreResult</h3>
+            <div class="method-signature">
+public class RestoreResult
+{
+    public bool Success { get; set; }
+    public string? BackupSnapshotId { get; set; }
+    public string? ErrorMessage { get; set; }
+    public Exception? Exception { get; set; }
+    public int FilesRestored { get; set; }
+    public long BytesRestored { get; set; }
+}
+            </div>
+
+            <h3>HotkeyInfo</h3>
+            <div class="method-signature">
+public class HotkeyInfo
+{
+    public string Id { get; set; }
+    public ModifierKeys Modifiers { get; set; }
+    public VirtualKey Key { get; set; }
+    public string DisplayString { get; set; }
+    public DateTime RegisteredAt { get; set; }
+}
+            </div>
+        </section>
+
+        <section id="examples" class="section">
+            <h2>Complete Examples</h2>
+
+            <h3>Basic Snapshot Creation</h3>
+            <div class="example">
+                <pre><code>// Inject services
+public class SnapshotController
+{
+    private readonly ISnapshotService _snapshotService;
+    private readonly IScreenshotService _screenshotService;
+
+    public async Task CreateSnapshotWithScreenshot(Guid directoryId, string title)
+    {
+        // Capture screenshot first
+        var screenshotResult = await _screenshotService.CaptureScreenshotAsync(
+            ScreenshotMode.PrimaryMonitor
+        );
+
+        if (!screenshotResult.Success)
+        {
+            // Handle screenshot failure
+            return;
+        }
+
+        // Create snapshot with screenshot
+        var result = await _snapshotService.CreateSnapshotAsync(
+            directoryId: directoryId,
+            title: title,
+            description: "Automatic snapshot with screenshot",
+            screenshotPath: screenshotResult.FilePath
+        );
+
+        if (result.Success)
+        {
+            Console.WriteLine($"Snapshot created: {result.Snapshot.Id}");
+        }
+        else
+        {
+            Console.WriteLine($"Error: {result.ErrorMessage}");
+        }
+    }
+}</code></pre>
+            </div>
+
+            <h3>Hotkey Registration</h3>
+            <div class="example">
+                <pre><code>public class HotkeyManager
+{
+    private readonly IHotkeyService _hotkeyService;
+    private readonly ISnapshotService _snapshotService;
+
+    public async Task SetupHotkeys()
+    {
+        // Register save hotkey
+        await _hotkeyService.RegisterHotkeyAsync(
+            "quick-save",
+            ModifierKeys.Control | ModifierKeys.Shift,
+            VirtualKey.S,
+            async () => await QuickSave()
+        );
+
+        // Register restore hotkey
+        await _hotkeyService.RegisterHotkeyAsync(
+            "quick-restore",
+            ModifierKeys.Control | ModifierKeys.Shift,
+            VirtualKey.R,
+            async () => await QuickRestore()
+        );
+    }
+
+    private async Task QuickSave()
+    {
+        var directoryId = GetCurrentDirectoryId();
+        await _snapshotService.CreateQuickSnapshotAsync(directoryId);
+    }
+
+    private async Task QuickRestore()
+    {
+        var directoryId = GetCurrentDirectoryId();
+        await _snapshotService.RestoreMostRecentSnapshotAsync(directoryId);
+    }
+}</code></pre>
+            </div>
+
+            <h3>Progress Reporting</h3>
+            <div class="example">
+                <pre><code>public async Task CreateSnapshotWithProgress(Guid directoryId)
+{
+    var progress = new Progress&lt;FileOperationProgress&gt;(p =>
+    {
+        Console.WriteLine($"Progress: {p.Percentage:F1}% - {p.CurrentFile}");
+    });
+
+    var result = await _snapshotService.CreateSnapshotAsync(
+        directoryId,
+        "Snapshot with Progress",
+        progress: progress
+    );
+}</code></pre>
+            </div>
+
+            <h3>Error Handling</h3>
+            <div class="example">
+                <pre><code>public async Task&lt;bool&gt; SafeRestore(Guid snapshotId)
+{
+    try
+    {
+        var result = await _snapshotService.RestoreSnapshotAsync(
+            snapshotId,
+            createBackup: true
+        );
+
+        if (!result.Success)
+        {
+            LogError($"Restore failed: {result.ErrorMessage}");
+            return false;
+        }
+
+        LogInfo($"Restored {result.FilesRestored} files ({result.BytesRestored} bytes)");
+        if (result.BackupSnapshotId != null)
+        {
+            LogInfo($"Backup created: {result.BackupSnapshotId}");
+        }
+
+        return true;
+    }
+    catch (Exception ex)
+    {
+        LogError($"Unexpected error during restore: {ex.Message}");
+        return false;
+    }
+}</code></pre>
+            </div>
+        </section>
+
+        <div class="section">
+            <h2>Additional Resources</h2>
+            <ul>
+                <li><a href="../user/user-manual.md">User Manual</a> - Complete usage guide</li>
+                <li><a href="../developer/development-setup.md">Development Setup</a> - Setup development environment</li>
+                <li><a href="../technical/architecture.md">Architecture Guide</a> - System architecture overview</li>
+                <li><a href="../../README.md">Project README</a> - Project overview and quick start</li>
+            </ul>
+        </div>
+
+        <footer class="section" style="text-align: center; color: #666;">
+            <p>Directory Snapshot Tool API Documentation | Version 1.0.0 | Generated for .NET 8.0</p>
+            <p>For support, visit <a href="../../issues">GitHub Issues</a> or contact support@directorysnapshoottool.com</p>
+        </footer>
+    </div>
+</body>
+</html>

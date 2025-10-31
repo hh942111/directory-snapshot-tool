@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*"
+           Name="Directory Snapshot Tool"
+           Language="1033"
+           Version="1.0.0.0"
+           Manufacturer="DirectorySnapshot"
+           UpgradeCode="12345678-1234-1234-1234-123456789012">
+
+    <Package InstallerVersion="200" Compressed="yes" InstallScope="perMachine" />
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+
+    <MediaTemplate EmbedCab="yes" />
+
+    <!-- Feature definitions -->
+    <Feature Id="ProductFeature" Title="Directory Snapshot Tool" Level="1">
+      <ComponentGroupRef Id="ProductComponents" />
+      <ComponentRef Id="ApplicationShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+    </Feature>
+
+    <!-- Installation directory structure -->
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFilesFolder">
+        <Directory Id="INSTALLFOLDER" Name="DirectorySnapshot">
+          <Directory Id="APPFOLDER" Name="App" />
+        </Directory>
+      </Directory>
+
+      <!-- Start Menu -->
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="ApplicationProgramsFolder" Name="Directory Snapshot Tool" />
+      </Directory>
+
+      <!-- Desktop -->
+      <Directory Id="DesktopFolder" Name="Desktop" />
+    </Directory>
+
+    <!-- Components -->
+    <ComponentGroup Id="ProductComponents" Directory="APPFOLDER">
+      <!-- Main executable -->
+      <Component Id="MainExecutable" Guid="*">
+        <File Id="DirectorySnapshotApp"
+              Source="$(var.DirectorySnapshot.App.TargetPath)"
+              KeyPath="yes"
+              Checksum="yes" />
+      </Component>
+
+      <!-- Configuration files -->
+      <Component Id="ConfigFiles" Guid="*">
+        <File Id="AppConfig"
+              Source="$(var.DirectorySnapshot.App.TargetDir)DirectorySnapshot.App.dll.config"
+              KeyPath="yes" />
+      </Component>
+
+      <!-- Dependencies -->
+      <Component Id="Dependencies" Guid="*">
+        <File Id="CoreLibrary"
+              Source="$(var.DirectorySnapshot.Core.TargetPath)"
+              KeyPath="yes" />
+        <File Id="UILibrary"
+              Source="$(var.DirectorySnapshot.UI.TargetPath)" />
+        <File Id="InfrastructureLibrary"
+              Source="$(var.DirectorySnapshot.Infrastructure.TargetPath)" />
+        <File Id="HotkeysLibrary"
+              Source="$(var.DirectorySnapshot.Hotkeys.TargetPath)" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Start Menu Shortcut -->
+    <Component Id="ApplicationShortcut" Directory="ApplicationProgramsFolder" Guid="*">
+      <Shortcut Id="ApplicationStartMenuShortcut"
+                Name="Directory Snapshot Tool"
+                Description="Capture and manage directory snapshots"
+                Target="[APPFOLDER]DirectorySnapshot.App.exe"
+                WorkingDirectory="APPFOLDER" />
+      <RemoveFolder Id="ApplicationProgramsFolder" On="uninstall" />
+      <RegistryValue Root="HKCU"
+                     Key="Software\DirectorySnapshot"
+                     Name="installed"
+                     Type="integer"
+                     Value="1"
+                     KeyPath="yes" />
+    </Component>
+
+    <!-- Desktop Shortcut -->
+    <Component Id="DesktopShortcut" Directory="DesktopFolder" Guid="*">
+      <Shortcut Id="ApplicationDesktopShortcut"
+                Name="Directory Snapshot Tool"
+                Description="Capture and manage directory snapshots"
+                Target="[APPFOLDER]DirectorySnapshot.App.exe"
+                WorkingDirectory="APPFOLDER" />
+      <RegistryValue Root="HKCU"
+                     Key="Software\DirectorySnapshot"
+                     Name="desktop_shortcut"
+                     Type="integer"
+                     Value="1"
+                     KeyPath="yes" />
+    </Component>
+
+    <!-- Registry entries -->
+    <Component Id="RegistryEntries" Directory="APPFOLDER" Guid="*">
+      <RegistryKey Root="HKLM" Key="Software\DirectorySnapshot">
+        <RegistryValue Name="InstallPath" Type="string" Value="[APPFOLDER]" />
+        <RegistryValue Name="Version" Type="string" Value="[ProductVersion]" />
+        <RegistryValue Name="DisplayName" Type="string" Value="[ProductName]" />
+      </RegistryKey>
+    </Component>
+
+    <!-- UI Configuration -->
+    <UI>
+      <UIRef Id="WixUI_InstallDir" />
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="2">1</Publish>
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2">1</Publish>
+    </UI>
+
+    <!-- License -->
+    <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
+
+    <!-- Properties -->
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <Property Id="ARPPRODUCTICON" Value="app.ico" />
+
+    <!-- Icon -->
+    <Icon Id="app.ico" SourceFile="app.ico" />
+
+  </Product>
+</Wix>

@@ -1,0 +1,167 @@
+<Window x:Class="DirectorySnapshot.App.ScriptBindingWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="流程扩展点配置" Height="500" Width="900"
+        WindowStartupLocation="CenterOwner"
+        Background="#F5F5F5">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 标题 -->
+        <TextBlock Grid.Row="0"
+                   Text="将脚本绑定到流程扩展点"
+                   FontSize="16"
+                   FontWeight="Bold"
+                   Margin="0,0,0,15"/>
+
+        <!-- 绑定列表 -->
+        <Border Grid.Row="1"
+                Background="White"
+                BorderBrush="#CCCCCC"
+                BorderThickness="1"
+                CornerRadius="4">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <Grid Margin="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- 表头 -->
+                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*"/>
+                            <ColumnDefinition Width="150"/>
+                            <ColumnDefinition Width="120"/>
+                            <ColumnDefinition Width="120"/>
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0"
+                                   Text="流程扩展点"
+                                   FontWeight="Bold"
+                                   FontSize="13"
+                                   Foreground="#2D3436"/>
+
+                        <TextBlock Grid.Column="1"
+                                   Text="绑定的脚本"
+                                   FontWeight="Bold"
+                                   FontSize="13"
+                                   Foreground="#2D3436"
+                                   Margin="10,0,0,0"/>
+
+                        <TextBlock Grid.Column="2"
+                                   Text="执行模式"
+                                   FontWeight="Bold"
+                                   FontSize="13"
+                                   Foreground="#2D3436"
+                                   Margin="10,0,0,0"/>
+
+                        <TextBlock Grid.Column="3"
+                                   Text="错误处理"
+                                   FontWeight="Bold"
+                                   FontSize="13"
+                                   Foreground="#2D3436"
+                                   Margin="10,0,0,0"/>
+                    </Grid>
+
+                    <!-- 绑定项列表 -->
+                    <ItemsControl x:Name="BindingsItemsControl"
+                                  Grid.Row="1">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="#E1E8ED"
+                                        BorderThickness="0,0,0,1"
+                                        Padding="0,10">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="2*"/>
+                                            <ColumnDefinition Width="150"/>
+                                            <ColumnDefinition Width="120"/>
+                                            <ColumnDefinition Width="120"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- 扩展点信息 -->
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="{Binding ExtensionPoint.Name}"
+                                                       FontSize="13"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="#2D3436"/>
+                                            <TextBlock Text="{Binding ExtensionPoint.Description}"
+                                                       FontSize="11"
+                                                       Foreground="Gray"
+                                                       Margin="0,4,0,0"
+                                                       TextWrapping="Wrap"/>
+                                            <TextBlock FontSize="10"
+                                                       Foreground="#636E72"
+                                                       Margin="0,2,0,0">
+                                                <Run Text="模块: "/>
+                                                <Run Text="{Binding ExtensionPoint.Module}"/>
+                                            </TextBlock>
+                                        </StackPanel>
+
+                                        <!-- 脚本选择下拉框 -->
+                                        <ComboBox Grid.Column="1"
+                                                  ItemsSource="{Binding AvailableScripts}"
+                                                  SelectedItem="{Binding SelectedScript, Mode=TwoWay}"
+                                                  Margin="10,0,0,0"
+                                                  Padding="6"
+                                                  FontSize="11"
+                                                  VerticalAlignment="Top"/>
+
+                                        <!-- 执行模式下拉框 -->
+                                        <ComboBox Grid.Column="2"
+                                                  ItemsSource="{Binding ExecutionModes}"
+                                                  SelectedItem="{Binding SelectedExecutionMode, Mode=TwoWay}"
+                                                  Margin="10,0,0,0"
+                                                  Padding="6"
+                                                  FontSize="11"
+                                                  VerticalAlignment="Top"/>
+
+                                        <!-- 错误处理下拉框 -->
+                                        <ComboBox Grid.Column="3"
+                                                  ItemsSource="{Binding ErrorHandlingOptions}"
+                                                  SelectedItem="{Binding SelectedErrorHandling, Mode=TwoWay}"
+                                                  Margin="10,0,0,0"
+                                                  Padding="6"
+                                                  FontSize="11"
+                                                  VerticalAlignment="Top"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+            </ScrollViewer>
+        </Border>
+
+        <!-- 按钮区 -->
+        <StackPanel Grid.Row="2"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Margin="0,15,0,0">
+            <Button Content="确定"
+                    Width="100"
+                    Height="35"
+                    Margin="0,0,10,0"
+                    Background="#6C5CE7"
+                    Foreground="White"
+                    BorderThickness="0"
+                    Cursor="Hand"
+                    FontSize="13"
+                    Click="ConfirmButton_Click"/>
+            <Button Content="取消"
+                    Width="100"
+                    Height="35"
+                    Background="#B2BEC3"
+                    Foreground="White"
+                    BorderThickness="0"
+                    Cursor="Hand"
+                    FontSize="13"
+                    Click="CancelButton_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

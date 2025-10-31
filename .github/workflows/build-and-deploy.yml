@@ -1,0 +1,396 @@
+name: Build and Deploy Directory Snapshot Tool
+
+on:
+  push:
+    branches: [ main, develop ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      deploy_target:
+        description: 'Deployment target'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+        - staging
+        - production
+      create_release:
+        description: 'Create GitHub release'
+        required: false
+        default: false
+        type: boolean
+
+env:
+  DOTNET_VERSION: '8.0.x'
+  SOLUTION_PATH: 'DirectorySnapshotTool.sln'
+  APP_PROJECT_PATH: 'src/DirectorySnapshot.App/DirectorySnapshot.App.csproj'
+  BUILD_CONFIGURATION: 'Release'
+
+jobs:
+  # Job 1: Build and Test
+  build-and-test:
+    name: Build and Test
+    runs-on: windows-latest
+
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      commit-sha: ${{ steps.version.outputs.commit-sha }}
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Cache NuGet packages
+      uses: actions/cache@v3
+      with:
+        path: ~/.nuget/packages
+        key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+        restore-keys: |
+          ${{ runner.os }}-nuget-
+
+    - name: Generate version
+      id: version
+      run: |
+        $date = Get-Date -Format "yyyy.MM.dd"
+        $commit = "${{ github.sha }}".Substring(0, 7)
+
+        if ("${{ github.ref }}" -like "refs/tags/v*") {
+          $version = "${{ github.ref_name }}".TrimStart('v')
+        } elseif ("${{ github.ref_name }}" -eq "main") {
+          $buildNumber = $env:GITHUB_RUN_NUMBER
+          $version = "$date.$buildNumber"
+        } else {
+          $buildNumber = $env:GITHUB_RUN_NUMBER
+          $version = "$date.$buildNumber-${{ github.ref_name }}"
+        }
+
+        echo "version=$version" >> $env:GITHUB_OUTPUT
+        echo "commit-sha=$commit" >> $env:GITHUB_OUTPUT
+        echo "Generated Version: $version"
+
+    - name: Restore dependencies
+      run: dotnet restore ${{ env.SOLUTION_PATH }}
+
+    - name: Build solution
+      run: |
+        dotnet build ${{ env.SOLUTION_PATH }} `
+          --configuration ${{ env.BUILD_CONFIGURATION }} `
+          --no-restore `
+          /p:Version=${{ steps.version.outputs.version }} `
+          /p:AssemblyVersion=${{ steps.version.outputs.version }} `
+          /p:FileVersion=${{ steps.version.outputs.version }}
+
+    - name: Run unit tests
+      run: |
+        dotnet test ${{ env.SOLUTION_PATH }} `
+          --configuration ${{ env.BUILD_CONFIGURATION }} `
+          --no-build `
+          --verbosity normal `
+          --logger trx `
+          --results-directory TestResults `
+          --collect:"XPlat Code Coverage"
+
+    - name: Upload test results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: test-results
+        path: TestResults/
+
+    - name: Code Coverage Report
+      uses: irongut/CodeCoverageSummary@v1.3.0
+      with:
+        filename: TestResults/**/coverage.cobertura.xml
+        badge: true
+        fail_below_min: false
+        format: markdown
+        hide_branch_rate: false
+        hide_complexity: true
+        indicators: true
+        output: both
+        thresholds: '60 80'
+
+    - name: Static Code Analysis
+      run: |
+        dotnet build ${{ env.SOLUTION_PATH }} `
+          --configuration ${{ env.BUILD_CONFIGURATION }} `
+          --verbosity normal `
+          /p:RunAnalyzersDuringBuild=true `
+          /p:TreatWarningsAsErrors=false
+
+  # Job 2: Security Scan
+  security-scan:
+    name: Security Scan
+    runs-on: windows-latest
+    needs: build-and-test
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Run Trivy vulnerability scanner
+      uses: aquasecurity/trivy-action@master
+      with:
+        scan-type: 'fs'
+        format: 'sarif'
+        output: 'trivy-results.sarif'
+
+    - name: Upload Trivy scan results
+      uses: github/codeql-action/upload-sarif@v3
+      if: always()
+      with:
+        sarif_file: 'trivy-results.sarif'
+
+  # Job 3: Build Installers
+  build-installers:
+    name: Build Installers
+    runs-on: windows-latest
+    needs: [build-and-test, security-scan]
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+
+    strategy:
+      matrix:
+        installer-type: [msi, clickonce, portable]
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Install WiX Toolset (for MSI)
+      if: matrix.installer-type == 'msi'
+      run: |
+        Invoke-WebRequest -Uri "https://github.com/wixtoolset/wix3/releases/download/wix3112rtm/wix311.exe" -OutFile "wix311.exe"
+        Start-Process -FilePath "wix311.exe" -ArgumentList "/S" -Wait
+
+    - name: Restore dependencies
+      run: dotnet restore ${{ env.SOLUTION_PATH }}
+
+    - name: Build solution
+      run: |
+        dotnet build ${{ env.SOLUTION_PATH }} `
+          --configuration ${{ env.BUILD_CONFIGURATION }} `
+          --no-restore `
+          /p:Version=${{ needs.build-and-test.outputs.version }}
+
+    - name: Build MSI Installer
+      if: matrix.installer-type == 'msi'
+      run: |
+        cd deployment/msi
+        .\build-msi.ps1 -Version "${{ needs.build-and-test.outputs.version }}"
+
+    - name: Build ClickOnce Package
+      if: matrix.installer-type == 'clickonce'
+      run: |
+        cd deployment/clickonce
+        .\publish-clickonce.ps1 -Version "${{ needs.build-and-test.outputs.version }}"
+
+    - name: Build Portable Package
+      if: matrix.installer-type == 'portable'
+      run: |
+        cd deployment/portable
+        .\create-portable.ps1 -Version "${{ needs.build-and-test.outputs.version }}"
+
+    - name: Upload installer artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: installer-${{ matrix.installer-type }}
+        path: |
+          deployment/${{ matrix.installer-type }}/*/
+          !deployment/${{ matrix.installer-type }}/*/obj/
+          !deployment/${{ matrix.installer-type }}/*/bin/Debug/
+        retention-days: 30
+
+  # Job 4: Integration Tests
+  integration-tests:
+    name: Integration Tests
+    runs-on: windows-latest
+    needs: build-installers
+
+    strategy:
+      matrix:
+        installer-type: [msi, portable]
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Download installer artifacts
+      uses: actions/download-artifact@v4
+      with:
+        name: installer-${{ matrix.installer-type }}
+        path: deployment/${{ matrix.installer-type }}/
+
+    - name: Test MSI Installation
+      if: matrix.installer-type == 'msi'
+      run: |
+        cd deployment/msi/bin/installer
+        .\validate-install.ps1 -MSIPath "DirectorySnapshotTool-${{ needs.build-and-test.outputs.version }}.msi"
+
+    - name: Test Portable Distribution
+      if: matrix.installer-type == 'portable'
+      run: |
+        cd deployment/portable/portable-release
+        .\validate-portable.ps1 -ValidateIntegrity -TestLaunch
+
+  # Job 5: Deploy to Staging
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: windows-latest
+    needs: [build-and-test, build-installers, integration-tests]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event.inputs.deploy_target == 'staging')
+    environment: staging
+
+    steps:
+    - name: Download all artifacts
+      uses: actions/download-artifact@v4
+      with:
+        path: artifacts/
+
+    - name: Deploy to staging server
+      run: |
+        # This would contain actual deployment logic to staging server
+        echo "Deploying to staging environment..."
+        echo "Version: ${{ needs.build-and-test.outputs.version }}"
+
+        # Example deployment steps:
+        # 1. Upload installers to staging file server
+        # 2. Update staging deployment manifest
+        # 3. Trigger staging environment refresh
+        # 4. Run smoke tests against staging
+
+  # Job 6: Deploy to Production
+  deploy-production:
+    name: Deploy to Production
+    runs-on: windows-latest
+    needs: [build-and-test, build-installers, integration-tests]
+    if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.deploy_target == 'production'
+    environment: production
+
+    steps:
+    - name: Download all artifacts
+      uses: actions/download-artifact@v4
+      with:
+        path: artifacts/
+
+    - name: Deploy to production
+      run: |
+        # Production deployment logic
+        echo "Deploying to production environment..."
+        echo "Version: ${{ needs.build-and-test.outputs.version }}"
+
+        # Example production deployment steps:
+        # 1. Upload signed installers to CDN
+        # 2. Update production download page
+        # 3. Update auto-update manifest
+        # 4. Send notifications to users
+
+  # Job 7: Create GitHub Release
+  create-release:
+    name: Create GitHub Release
+    runs-on: windows-latest
+    needs: [build-and-test, build-installers, integration-tests]
+    if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.create_release == 'true'
+
+    permissions:
+      contents: write
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Download all artifacts
+      uses: actions/download-artifact@v4
+      with:
+        path: artifacts/
+
+    - name: Generate release notes
+      id: release-notes
+      run: |
+        $version = "${{ needs.build-and-test.outputs.version }}"
+        $commitSha = "${{ needs.build-and-test.outputs.commit-sha }}"
+
+        $releaseNotes = @"
+        ## Directory Snapshot Tool v$version
+
+        ### What's New
+        - Built from commit $commitSha
+        - Automated build and deployment pipeline
+        - Multiple deployment options available
+
+        ### Downloads
+        - **MSI Installer**: Full installation package with shortcuts and uninstaller
+        - **ClickOnce**: Web-deployable version with automatic updates
+        - **Portable**: Standalone executable requiring no installation
+
+        ### System Requirements
+        - Windows 7 SP1 or later (x64)
+        - .NET 8.0 Desktop Runtime
+        - Minimum 100 MB free disk space
+
+        ### Installation Instructions
+        1. **MSI**: Download and run the .msi file
+        2. **ClickOnce**: Click the .application file or setup.exe
+        3. **Portable**: Extract the ZIP file and run the batch launcher
+
+        ### Verification
+        All downloads are code-signed and scanned for security vulnerabilities.
+
+        **Build Information:**
+        - Commit: $commitSha
+        - Build Date: $(Get-Date -Format "yyyy-MM-dd HH:mm:ss UTC")
+        - CI/CD Pipeline: GitHub Actions
+
+        For support and documentation, visit the project repository.
+        "@
+
+        $releaseNotes | Out-File -FilePath "release-notes.md" -Encoding UTF8
+        echo "release-notes-file=release-notes.md" >> $env:GITHUB_OUTPUT
+
+    - name: Create Release
+      uses: softprops/action-gh-release@v1
+      with:
+        tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v{0}', needs.build-and-test.outputs.version) }}
+        name: Directory Snapshot Tool v${{ needs.build-and-test.outputs.version }}
+        body_path: ${{ steps.release-notes.outputs.release-notes-file }}
+        draft: false
+        prerelease: ${{ contains(needs.build-and-test.outputs.version, '-') }}
+        files: |
+          artifacts/installer-msi/**/*.msi
+          artifacts/installer-clickonce/**/setup.exe
+          artifacts/installer-clickonce/**/*.application
+          artifacts/installer-portable/**/*.zip
+        make_latest: ${{ startsWith(github.ref, 'refs/tags/v') }}
+
+  # Job 8: Notification
+  notify:
+    name: Send Notifications
+    runs-on: windows-latest
+    needs: [deploy-production, create-release]
+    if: always()
+
+    steps:
+    - name: Notify Slack
+      if: needs.deploy-production.result == 'success' || needs.create-release.result == 'success'
+      run: |
+        # Slack notification logic
+        echo "Sending success notification to Slack..."
+
+    - name: Notify on failure
+      if: failure()
+      run: |
+        # Failure notification logic
+        echo "Sending failure notification..."

@@ -1,0 +1,310 @@
+<Window x:Class="DirectorySnapshot.App.ScriptEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="脚本编辑器" Height="700" Width="1200"
+        WindowStartupLocation="CenterScreen"
+        Background="#F5F5F5">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 工具栏 -->
+        <Border Grid.Row="0" Background="White" BorderBrush="#E1E8ED" BorderThickness="0,0,0,1" Padding="15,10">
+            <StackPanel Orientation="Horizontal">
+                <Button x:Name="NewButton" Content="➕ 新建" Width="100" Height="35" Margin="0,0,10,0"
+                        Background="#6C5CE7" Foreground="White" BorderThickness="0" Cursor="Hand"
+                        Click="NewButton_Click"/>
+                <Button x:Name="ImportButton" Content="📥 导入" Width="100" Height="35" Margin="0,0,10,0"
+                        Background="#00B894" Foreground="White" BorderThickness="0" Cursor="Hand"
+                        Click="ImportButton_Click"/>
+                <Button x:Name="ExportButton" Content="📤 导出" Width="100" Height="35" Margin="0,0,10,0"
+                        Background="#0984E3" Foreground="White" BorderThickness="0" Cursor="Hand"
+                        Click="ExportButton_Click"/>
+                <Button x:Name="ValidateButton" Content="✓ 验证" Width="100" Height="35" Margin="0,0,10,0"
+                        Background="#FDCB6E" Foreground="#2D3436" BorderThickness="0" Cursor="Hand"
+                        Click="ValidateButton_Click"/>
+                <Button x:Name="TestRunButton" Content="▶ 测试运行" Width="120" Height="35" Margin="0,0,10,0"
+                        Background="#FF7675" Foreground="White" BorderThickness="0" Cursor="Hand"
+                        Click="TestRunButton_Click"/>
+            </StackPanel>
+        </Border>
+
+        <!-- 主内容区 -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="220"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="350"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- 左侧：脚本列表 -->
+            <Border Grid.Column="0" Background="White" BorderBrush="#E1E8ED" BorderThickness="0,0,1,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- 脚本列表标题 -->
+                    <Border Grid.Row="0" Background="#6C5CE7" Padding="15,12">
+                        <TextBlock Text="脚本列表" FontSize="14" FontWeight="Bold" Foreground="White"/>
+                    </Border>
+
+                    <!-- 脚本列表 -->
+                    <ListBox x:Name="ScriptListBox"
+                             Grid.Row="1"
+                             BorderThickness="0"
+                             Background="White"
+                             SelectionChanged="ScriptListBox_SelectionChanged">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Padding="10,8" Background="Transparent">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsValid}" Value="False">
+                                                    <Setter Property="Background" Value="#FFEBEE"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <Border.ToolTip>
+                                        <ToolTip>
+                                            <ToolTip.Style>
+                                                <Style TargetType="ToolTip">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsValid}" Value="False">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </ToolTip.Style>
+                                            <StackPanel MaxWidth="400">
+                                                <TextBlock Text="脚本验证错误:" FontWeight="Bold" Margin="0,0,0,5" Foreground="Red"/>
+                                                <ItemsControl ItemsSource="{Binding ValidationErrors}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2"/>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </ToolTip>
+                                    </Border.ToolTip>
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="❌ "
+                                                       FontSize="12"
+                                                       Foreground="Red">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsValid}" Value="False">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding Name}"
+                                                       FontSize="13"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="#2D3436"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                            <TextBlock Text="●"
+                                                       FontSize="10"
+                                                       Margin="0,0,4,0">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="Gray"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsBound}" Value="True">
+                                                                <Setter Property="Foreground" Value="#00B894"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <TextBlock FontSize="10" Foreground="Gray">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Text" Value="未绑定"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsBound}" Value="True">
+                                                                <Setter Property="Text" Value="已绑定"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <!-- 流程绑定按钮 -->
+                    <Button Grid.Row="2"
+                            Content="🔗 流程绑定"
+                            Margin="10"
+                            Height="40"
+                            Background="#A29BFE"
+                            Foreground="White"
+                            BorderThickness="0"
+                            Cursor="Hand"
+                            FontSize="13"
+                            Click="BindingButton_Click"/>
+                </Grid>
+            </Border>
+
+            <!-- 中间：脚本编辑区 -->
+            <Border Grid.Column="1" Background="White" Margin="0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- 当前脚本名称显示 -->
+                    <Border Grid.Row="0" Background="#F5F5F5" Padding="15,10" BorderBrush="#E1E8ED" BorderThickness="0,0,0,1">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="当前脚本: " FontSize="12" Foreground="Gray" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="CurrentScriptNameText"
+                                       Text="(未选择)"
+                                       FontSize="13"
+                                       FontWeight="Bold"
+                                       Foreground="#6C5CE7"
+                                       VerticalAlignment="Center"/>
+                            <TextBlock x:Name="UnsavedIndicator"
+                                       Text=" *"
+                                       FontSize="14"
+                                       FontWeight="Bold"
+                                       Foreground="Red"
+                                       VerticalAlignment="Center"
+                                       Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 脚本编辑器 -->
+                    <TextBox x:Name="ScriptTextBox"
+                             Grid.Row="1"
+                             AcceptsReturn="True"
+                             AcceptsTab="True"
+                             VerticalScrollBarVisibility="Auto"
+                             HorizontalScrollBarVisibility="Auto"
+                             FontFamily="Consolas"
+                             FontSize="13"
+                             Padding="15"
+                             BorderThickness="0"
+                             TextChanged="ScriptTextBox_TextChanged"/>
+                </Grid>
+            </Border>
+
+            <!-- 右侧：命令参考 -->
+            <Border Grid.Column="2" Background="#FAFBFC" BorderBrush="#E1E8ED" BorderThickness="1,0,0,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="15">
+                        <TextBlock Text="命令参考" FontSize="16" FontWeight="Bold" Margin="0,0,0,15"/>
+
+                        <!-- 等待命令 -->
+                        <TextBlock Text="等待命令" FontSize="13" FontWeight="Bold" Foreground="#6C5CE7" Margin="0,0,0,5"/>
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,10" FontSize="11">
+                            WAIT 毫秒<LineBreak/>
+                            示例: WAIT 500
+                        </TextBlock>
+
+                        <!-- 键盘命令 -->
+                        <TextBlock Text="键盘命令" FontSize="13" FontWeight="Bold" Foreground="#6C5CE7" Margin="0,10,0,5"/>
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,10" FontSize="11">
+                            PRESS 键名<LineBreak/>
+                            KEYDOWN 键名<LineBreak/>
+                            KEYUP 键名<LineBreak/>
+                            TEXT 文本<LineBreak/>
+                            示例: PRESS ESC
+                        </TextBlock>
+
+                        <!-- 鼠标命令 -->
+                        <TextBlock Text="鼠标命令" FontSize="13" FontWeight="Bold" Foreground="#6C5CE7" Margin="0,10,0,5"/>
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,10" FontSize="11">
+                            CLICK X Y [L延迟]<LineBreak/>
+                            RCLICK X Y [L延迟]<LineBreak/>
+                            MCLICK X Y [L延迟]<LineBreak/>
+                            MOVE X Y<LineBreak/>
+                            示例: CLICK 0.5 0.5 L150
+                        </TextBlock>
+
+                        <!-- 输入控制 -->
+                        <TextBlock Text="输入控制" FontSize="13" FontWeight="Bold" Foreground="#6C5CE7" Margin="0,10,0,5"/>
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,10" FontSize="11">
+                            BLOCK (阻止用户输入)<LineBreak/>
+                            UNBLOCK (恢复用户输入)
+                        </TextBlock>
+
+                        <!-- 坐标格式 -->
+                        <TextBlock Text="坐标格式" FontSize="13" FontWeight="Bold" Foreground="#6C5CE7" Margin="0,10,0,5"/>
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,10" FontSize="11">
+                            像素: 960 540<LineBreak/>
+                            百分比: 50% 50%<LineBreak/>
+                            小数比例: 0.5 0.5 (推荐)
+                        </TextBlock>
+
+                        <!-- 常用按键 -->
+                        <TextBlock Text="常用按键" FontSize="13" FontWeight="Bold" Foreground="#6C5CE7" Margin="0,10,0,5"/>
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,10" FontSize="11">
+                            ESC, ENTER, SPACE, TAB<LineBreak/>
+                            UP, DOWN, LEFT, RIGHT<LineBreak/>
+                            SHIFT, CTRL, ALT<LineBreak/>
+                            F1-F12, A-Z, 0-9
+                        </TextBlock>
+
+                        <!-- 注释 -->
+                        <TextBlock Text="注释" FontSize="13" FontWeight="Bold" Foreground="#6C5CE7" Margin="0,10,0,5"/>
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,10" FontSize="11">
+                            # 开头的行为注释<LineBreak/>
+                            示例: # 这是注释
+                        </TextBlock>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <!-- 底部状态栏和日志 -->
+        <Grid Grid.Row="2" Background="White" Height="150">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Background="#2D3436" Padding="10,8">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="StatusText"
+                               Text="就绪"
+                               Foreground="White"
+                               FontSize="12"/>
+                    <TextBlock x:Name="ProgressText"
+                               Foreground="#A29BFE"
+                               FontSize="12"
+                               Margin="20,0,0,0"
+                               Visibility="Collapsed"/>
+                </StackPanel>
+            </Border>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Background="#1E1E1E">
+                <TextBlock x:Name="LogTextBlock"
+                           Foreground="#A9B7C6"
+                           FontFamily="Consolas"
+                           FontSize="11"
+                           Padding="10"
+                           TextWrapping="Wrap"/>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</Window>

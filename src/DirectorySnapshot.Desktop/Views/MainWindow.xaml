@@ -1,0 +1,435 @@
+<Window x:Class="DirectorySnapshot.Desktop.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+        mc:Ignorable="d"
+        Style="{StaticResource MainWindowStyle}"
+        Title="{Binding Title}"
+        AllowDrop="True">
+
+    <i:Interaction.Triggers>
+        <i:EventTrigger EventName="Drop">
+            <i:InvokeCommandAction Command="{Binding DropCommand}" PassEventArgsToCommand="True"/>
+        </i:EventTrigger>
+        <i:EventTrigger EventName="DragEnter">
+            <i:InvokeCommandAction Command="{Binding DragEnterCommand}" PassEventArgsToCommand="True"/>
+        </i:EventTrigger>
+    </i:Interaction.Triggers>
+
+    <Window.InputBindings>
+        <KeyBinding Key="N" Modifiers="Ctrl" Command="{Binding CreateSnapshotCommand}"/>
+        <KeyBinding Key="O" Modifiers="Ctrl" Command="{Binding AddDirectoryCommand}"/>
+        <KeyBinding Key="R" Modifiers="Ctrl" Command="{Binding RefreshCommand}"/>
+        <KeyBinding Key="F4" Modifiers="Alt" Command="{Binding ExitCommand}"/>
+        <KeyBinding Key="Delete" Command="{Binding DeleteSnapshotCommand}" CommandParameter="{Binding SelectedSnapshot}"/>
+        <KeyBinding Key="F1" Command="{Binding AboutCommand}"/>
+    </Window.InputBindings>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Menu Bar -->
+        <Menu Grid.Row="0" Style="{StaticResource ModernMenuStyle}">
+            <MenuItem Header="_File">
+                <MenuItem Header="_Add Directory..." Command="{Binding AddDirectoryCommand}">
+                    <MenuItem.Icon>
+                        <materialDesign:PackIcon Kind="FolderPlus"/>
+                    </MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="_Recent Directories" ItemsSource="{Binding RecentDirectories}">
+                    <MenuItem.Icon>
+                        <materialDesign:PackIcon Kind="History"/>
+                    </MenuItem.Icon>
+                    <MenuItem.ItemContainerStyle>
+                        <Style TargetType="MenuItem">
+                            <Setter Property="Header" Value="{Binding}"/>
+                            <Setter Property="Command" Value="{Binding DataContext.AddRecentDirectoryCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                            <Setter Property="CommandParameter" Value="{Binding}"/>
+                        </Style>
+                    </MenuItem.ItemContainerStyle>
+                </MenuItem>
+                <Separator/>
+                <MenuItem Header="_Import Snapshot..." Command="{Binding ImportSnapshotCommand}">
+                    <MenuItem.Icon>
+                        <materialDesign:PackIcon Kind="Import"/>
+                    </MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="_Export Snapshot..." Command="{Binding ExportSnapshotCommand}" CommandParameter="{Binding SelectedSnapshot}">
+                    <MenuItem.Icon>
+                        <materialDesign:PackIcon Kind="Export"/>
+                    </MenuItem.Icon>
+                </MenuItem>
+                <Separator/>
+                <MenuItem Header="E_xit" Command="{Binding ExitCommand}">
+                    <MenuItem.Icon>
+                        <materialDesign:PackIcon Kind="ExitToApp"/>
+                    </MenuItem.Icon>
+                </MenuItem>
+            </MenuItem>
+            <MenuItem Header="_Edit">
+                <MenuItem Header="_Remove Directory" Command="{Binding RemoveDirectoryCommand}" CommandParameter="{Binding SelectedDirectory}">
+                    <MenuItem.Icon>
+                        <materialDesign:PackIcon Kind="FolderRemove"/>
+                    </MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="_Delete Snapshot" Command="{Binding DeleteSnapshotCommand}" CommandParameter="{Binding SelectedSnapshot}">
+                    <MenuItem.Icon>
+                        <materialDesign:PackIcon Kind="Delete"/>
+                    </MenuItem.Icon>
+                </MenuItem>
+                <Separator/>
+                <MenuItem Header="_Refresh" Command="{Binding RefreshCommand}">
+                    <MenuItem.Icon>
+                        <materialDesign:PackIcon Kind="Refresh"/>
+                    </MenuItem.Icon>
+                </MenuItem>
+            </MenuItem>
+            <MenuItem Header="_View">
+                <MenuItem Header="_Snapshot Details" Command="{Binding ViewSnapshotDetailsCommand}" CommandParameter="{Binding SelectedSnapshot}">
+                    <MenuItem.Icon>
+                        <materialDesign:PackIcon Kind="Information"/>
+                    </MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="_Open Directory" Command="{Binding OpenDirectoryCommand}" CommandParameter="{Binding SelectedDirectory}">
+                    <MenuItem.Icon>
+                        <materialDesign:PackIcon Kind="FolderOpen"/>
+                    </MenuItem.Icon>
+                </MenuItem>
+            </MenuItem>
+            <MenuItem Header="_Tools">
+                <MenuItem Header="_Settings..." Command="{Binding SettingsCommand}">
+                    <MenuItem.Icon>
+                        <materialDesign:PackIcon Kind="Settings"/>
+                    </MenuItem.Icon>
+                </MenuItem>
+            </MenuItem>
+            <MenuItem Header="_Help">
+                <MenuItem Header="_About" Command="{Binding AboutCommand}">
+                    <MenuItem.Icon>
+                        <materialDesign:PackIcon Kind="Help"/>
+                    </MenuItem.Icon>
+                </MenuItem>
+            </MenuItem>
+        </Menu>
+
+        <!-- Toolbar -->
+        <ToolBarTray Grid.Row="1" Style="{StaticResource ModernToolBarStyle}">
+            <ToolBar>
+                <Button Command="{Binding AddDirectoryCommand}" ToolTip="Add Directory (Ctrl+O)">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="FolderPlus" Margin="0,0,4,0"/>
+                        <TextBlock Text="Add Directory"/>
+                    </StackPanel>
+                </Button>
+                <Separator/>
+                <Button Command="{Binding CreateSnapshotCommand}" ToolTip="Create Snapshot (Ctrl+N)"
+                        Style="{StaticResource PrimaryButtonStyle}">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="Camera" Margin="0,0,4,0"/>
+                        <TextBlock Text="Create Snapshot"/>
+                    </StackPanel>
+                </Button>
+                <Button Command="{Binding RestoreSnapshotCommand}" CommandParameter="{Binding SelectedSnapshot}"
+                        ToolTip="Restore Snapshot">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="Restore" Margin="0,0,4,0"/>
+                        <TextBlock Text="Restore"/>
+                    </StackPanel>
+                </Button>
+                <Separator/>
+                <Button Command="{Binding RefreshCommand}" ToolTip="Refresh (Ctrl+R)">
+                    <materialDesign:PackIcon Kind="Refresh"/>
+                </Button>
+            </ToolBar>
+        </ToolBarTray>
+
+        <!-- Main Content -->
+        <Grid Grid.Row="2" Margin="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="300" MinWidth="250"/>
+                <ColumnDefinition Width="4"/>
+                <ColumnDefinition Width="*" MinWidth="400"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left Panel - Directories -->
+            <materialDesign:Card Grid.Column="0" Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Directory Header -->
+                    <TextBlock Grid.Row="0" Text="Monitored Directories" Style="{StaticResource SubHeaderTextStyle}" Margin="0,0,0,8"/>
+
+                    <!-- Search Box -->
+                    <TextBox Grid.Row="1"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                             materialDesign:HintAssist.Hint="Search directories..."
+                             Style="{StaticResource ModernTextBoxStyle}"
+                             Margin="0,0,0,8">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Escape" Command="{Binding ClearSearchCommand}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
+
+                    <!-- Directory List -->
+                    <ListBox Grid.Row="2"
+                             ItemsSource="{Binding Directories}"
+                             SelectedItem="{Binding SelectedDirectory}"
+                             Style="{StaticResource ModernListBoxStyle}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <materialDesign:PackIcon Grid.Column="0" Kind="Folder"
+                                                           VerticalAlignment="Center" Margin="0,0,8,0"/>
+
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="{Binding Name}" FontWeight="Medium"/>
+                                        <TextBlock Text="{Binding FullName}"
+                                                 Style="{StaticResource CaptionTextStyle}"
+                                                 TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+
+                                    <Button Grid.Column="2"
+                                            Style="{StaticResource MaterialDesignIconForegroundButton}"
+                                            Command="{Binding DataContext.RemoveDirectoryCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                            CommandParameter="{Binding}"
+                                            ToolTip="Remove Directory">
+                                        <materialDesign:PackIcon Kind="Close" Width="16" Height="16"/>
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                        <ListBox.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Open in Explorer" Command="{Binding OpenDirectoryCommand}" CommandParameter="{Binding SelectedDirectory}">
+                                    <MenuItem.Icon>
+                                        <materialDesign:PackIcon Kind="FolderOpen"/>
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="Remove Directory" Command="{Binding RemoveDirectoryCommand}" CommandParameter="{Binding SelectedDirectory}">
+                                    <MenuItem.Icon>
+                                        <materialDesign:PackIcon Kind="FolderRemove"/>
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <Separator/>
+                                <MenuItem Header="Create Snapshot" Command="{Binding CreateSnapshotCommand}">
+                                    <MenuItem.Icon>
+                                        <materialDesign:PackIcon Kind="Camera"/>
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                            </ContextMenu>
+                        </ListBox.ContextMenu>
+                    </ListBox>
+
+                    <!-- Add Directory Button -->
+                    <Button Grid.Row="3"
+                            Command="{Binding AddDirectoryCommand}"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Margin="0,8,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="Plus" Margin="0,0,4,0"/>
+                            <TextBlock Text="Add Directory"/>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </materialDesign:Card>
+
+            <!-- Splitter -->
+            <GridSplitter Grid.Column="1"
+                         Width="4"
+                         HorizontalAlignment="Stretch"
+                         Background="{DynamicResource MaterialDesignDivider}"/>
+
+            <!-- Right Panel - Snapshots -->
+            <materialDesign:Card Grid.Column="2" Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Snapshot Header -->
+                    <Grid Grid.Row="0" Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0" Style="{StaticResource SubHeaderTextStyle}">
+                            <TextBlock.Text>
+                                <MultiBinding StringFormat="Snapshots ({0})">
+                                    <Binding Path="Snapshots.Count"/>
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Button Command="{Binding CreateSnapshotCommand}"
+                                    Style="{StaticResource MaterialDesignIconButton}"
+                                    ToolTip="Create New Snapshot">
+                                <materialDesign:PackIcon Kind="Plus"/>
+                            </Button>
+                            <Button Command="{Binding RefreshCommand}"
+                                    Style="{StaticResource MaterialDesignIconButton}"
+                                    ToolTip="Refresh">
+                                <materialDesign:PackIcon Kind="Refresh"/>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Snapshots DataGrid -->
+                    <DataGrid Grid.Row="1"
+                              ItemsSource="{Binding Snapshots}"
+                              SelectedItem="{Binding SelectedSnapshot}"
+                              Style="{StaticResource ModernDataGridStyle}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*"/>
+                            <DataGridTextColumn Header="Created" Binding="{Binding CreatedAt, StringFormat=yyyy-MM-dd HH:mm}" Width="140"/>
+                            <DataGridTextColumn Header="Size" Binding="{Binding CompressedSize, StringFormat=N0}" Width="100"/>
+                            <DataGridTemplateColumn Header="Actions" Width="120">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Command="{Binding DataContext.RestoreSnapshotCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                    CommandParameter="{Binding}"
+                                                    Style="{StaticResource MaterialDesignIconButton}"
+                                                    ToolTip="Restore">
+                                                <materialDesign:PackIcon Kind="Restore" Width="16" Height="16"/>
+                                            </Button>
+                                            <Button Command="{Binding DataContext.ViewSnapshotDetailsCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                    CommandParameter="{Binding}"
+                                                    Style="{StaticResource MaterialDesignIconButton}"
+                                                    ToolTip="View Details">
+                                                <materialDesign:PackIcon Kind="Information" Width="16" Height="16"/>
+                                            </Button>
+                                            <Button Command="{Binding DataContext.DeleteSnapshotCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                    CommandParameter="{Binding}"
+                                                    Style="{StaticResource MaterialDesignIconButton}"
+                                                    ToolTip="Delete">
+                                                <materialDesign:PackIcon Kind="Delete" Width="16" Height="16"/>
+                                            </Button>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Restore Snapshot" Command="{Binding RestoreSnapshotCommand}" CommandParameter="{Binding SelectedSnapshot}">
+                                    <MenuItem.Icon>
+                                        <materialDesign:PackIcon Kind="Restore"/>
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="View Details" Command="{Binding ViewSnapshotDetailsCommand}" CommandParameter="{Binding SelectedSnapshot}">
+                                    <MenuItem.Icon>
+                                        <materialDesign:PackIcon Kind="Information"/>
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="Export Snapshot" Command="{Binding ExportSnapshotCommand}" CommandParameter="{Binding SelectedSnapshot}">
+                                    <MenuItem.Icon>
+                                        <materialDesign:PackIcon Kind="Export"/>
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <Separator/>
+                                <MenuItem Header="Delete Snapshot" Command="{Binding DeleteSnapshotCommand}" CommandParameter="{Binding SelectedSnapshot}">
+                                    <MenuItem.Icon>
+                                        <materialDesign:PackIcon Kind="Delete"/>
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                    </DataGrid>
+
+                    <!-- Empty State -->
+                    <StackPanel Grid.Row="1"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Center"
+                                Visibility="{Binding Snapshots.Count, Converter={StaticResource CountToVisibilityConverter}}">
+                        <materialDesign:PackIcon Kind="Camera" Width="64" Height="64"
+                                               Foreground="{DynamicResource MaterialDesignBodyLight}"/>
+                        <TextBlock Text="No snapshots available"
+                                   Style="{StaticResource BodyTextStyle}"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,8,0,0"/>
+                        <TextBlock Text="Select a directory and create your first snapshot"
+                                   Style="{StaticResource CaptionTextStyle}"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,4,0,16"/>
+                        <Button Command="{Binding CreateSnapshotCommand}"
+                                Style="{StaticResource PrimaryButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <materialDesign:PackIcon Kind="Plus" Margin="0,0,4,0"/>
+                                <TextBlock Text="Create Snapshot"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </materialDesign:Card>
+        </Grid>
+
+        <!-- Progress Bar -->
+        <ProgressBar Grid.Row="3"
+                     Value="{Binding ProgressValue}"
+                     Visibility="{Binding ProgressVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
+                     Style="{StaticResource ModernProgressBarStyle}"
+                     Margin="8,0"/>
+
+        <!-- Status Bar -->
+        <StatusBar Grid.Row="4" Style="{StaticResource ModernStatusBarStyle}">
+            <StatusBarItem>
+                <TextBlock Text="{Binding StatusText}"/>
+            </StatusBarItem>
+            <StatusBarItem HorizontalAlignment="Right">
+                <StackPanel Orientation="Horizontal">
+                    <materialDesign:PackIcon Kind="Information" Width="16" Height="16"
+                                           VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <TextBlock Text="Ready" VerticalAlignment="Center"/>
+                    <Separator Margin="8,0"/>
+                    <materialDesign:PackIcon Kind="Loading" Width="16" Height="16"
+                                           VerticalAlignment="Center" Margin="0,0,4,0"
+                                           Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <materialDesign:PackIcon.RenderTransform>
+                            <RotateTransform/>
+                        </materialDesign:PackIcon.RenderTransform>
+                        <materialDesign:PackIcon.Style>
+                            <Style TargetType="materialDesign:PackIcon">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsLoading}" Value="True">
+                                        <DataTrigger.EnterActions>
+                                            <BeginStoryboard>
+                                                <Storyboard RepeatBehavior="Forever">
+                                                    <DoubleAnimation Storyboard.TargetProperty="RenderTransform.Angle"
+                                                                   From="0" To="360" Duration="0:0:1"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </DataTrigger.EnterActions>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </materialDesign:PackIcon.Style>
+                    </materialDesign:PackIcon>
+                </StackPanel>
+            </StatusBarItem>
+        </StatusBar>
+    </Grid>
+</Window>

@@ -1,0 +1,407 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window x:Class="DirectorySnapshot.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:DirectorySnapshot.App"
+        mc:Ignorable="d"
+        Title="目录快照工具" Height="950" Width="900"
+        WindowStartupLocation="CenterScreen"
+        Icon="app_icon.ico"
+        Loaded="MainWindow_Loaded">
+
+    <Window.Resources>
+        <local:SnapshotThumbnailConverter x:Key="SnapshotThumbnailConverter"/>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 标题栏 -->
+        <Border Grid.Row="0" Background="#2C3E50" Padding="20">
+            <Grid>
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock Text="目录快照工具"
+                              FontSize="24" FontWeight="Bold" Foreground="White"
+                              HorizontalAlignment="Center"/>
+                    <TextBlock Text="捕获、管理和恢复完整的目录快照及可视化上下文"
+                              FontSize="12" Foreground="#BDC3C7"
+                              HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                </StackPanel>
+                <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top">
+                    <Button x:Name="ExitButton"
+                            Content="✕ 退出"
+                            Width="70" Height="28"
+                            FontSize="12"
+                            Background="#E74C3C"
+                            Foreground="White"
+                            BorderThickness="0"
+                            Cursor="Hand"
+                            Margin="0,0,0,5"
+                            Click="ExitButton_Click">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Setter Property="Background" Value="#E74C3C"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="{TemplateBinding Background}"
+                                                    CornerRadius="4"
+                                                    Padding="8,4">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="#C0392B"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <TextBlock x:Name="VersionTextBlock"
+                              FontSize="10" Foreground="#95A5A6"
+                              Text="v1.0.0 (2025-09-29 15:50)"
+                              HorizontalAlignment="Right"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 主内容区 -->
+        <ScrollViewer Grid.Row="1" Padding="30">
+            <StackPanel>
+                <!-- 快照列表区域（最大化空间） -->
+                <GroupBox Header="快照列表" Padding="15" Margin="0,0,0,15">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- 搜索和筛选控件 -->
+                        <Grid Grid.Row="0" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="80"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="80"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBox x:Name="SearchTextBox"
+                                    Grid.Column="0"
+                                    Height="28"
+                                    VerticalAlignment="Center"
+                                    ToolTip="搜索快照标题、描述或源目录"/>
+
+                            <ComboBox x:Name="DateFilterComboBox"
+                                     Grid.Column="2"
+                                     Height="28"
+                                     VerticalAlignment="Center">
+                                <ComboBoxItem Content="所有日期" IsSelected="True"/>
+                                <ComboBoxItem Content="今天"/>
+                                <ComboBoxItem Content="最近7天"/>
+                                <ComboBoxItem Content="最近30天"/>
+                                <ComboBoxItem Content="自定义日期"/>
+                            </ComboBox>
+
+                            <Button x:Name="ClearFilterButton"
+                                   Grid.Column="4"
+                                   Content="清除"
+                                   Height="28"
+                                   ToolTip="清除所有搜索和过滤条件"
+                                   Click="ClearFilterButton_Click"/>
+
+                            <Button x:Name="RefreshListButton"
+                                   Grid.Column="6"
+                                   Content="🔄 刷新"
+                                   Height="28"
+                                   ToolTip="重新加载快照列表（发现手工创建的快照）"
+                                   Click="RefreshListButton_Click"/>
+                        </Grid>
+
+                        <!-- 筛选状态和选中信息 -->
+                        <Grid Grid.Row="1" Margin="0,0,0,5">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock x:Name="FilterStatusTextBlock"
+                                      Grid.Column="0"
+                                      FontSize="10"
+                                      Foreground="#666666"
+                                      Text="显示所有快照"
+                                      VerticalAlignment="Center"/>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <TextBlock x:Name="SelectionCountTextBlock"
+                                          FontSize="10"
+                                          Foreground="#E74C3C"
+                                          FontWeight="Bold"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,10,0"
+                                          Text=""/>
+                                <Button x:Name="DeleteSelectedButton"
+                                       Content="🗑 删除选中"
+                                       Height="24"
+                                       Padding="10,0"
+                                       FontSize="11"
+                                       Background="#E74C3C"
+                                       Foreground="White"
+                                       Visibility="Collapsed"
+                                       ToolTip="删除所有选中的快照"
+                                       Click="DeleteSelectedSnapshotsMenuItem_Click"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- 快照列表（增加高度） -->
+                        <ListBox x:Name="RecentSnapshotsListBox"
+                                Grid.Row="3"
+                                Height="340"
+                                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                MouseDoubleClick="RecentSnapshotsListBox_MouseDoubleClick"
+                                SelectionMode="Extended"
+                                KeyDown="RecentSnapshotsListBox_KeyDown"
+                                SelectionChanged="RecentSnapshotsListBox_SelectionChanged"
+                                PreviewMouseWheel="RecentSnapshotsListBox_PreviewMouseWheel">
+                            <ListBox.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem x:Name="DeleteSnapshotMenuItem"
+                                             Header="删除快照"
+                                             Click="DeleteSnapshotMenuItem_Click"/>
+                                    <MenuItem x:Name="DeleteSelectedSnapshotsMenuItem"
+                                             Header="删除选中的快照"
+                                             Click="DeleteSelectedSnapshotsMenuItem_Click"/>
+                                    <Separator/>
+                                    <MenuItem x:Name="SelectAllSnapshotsMenuItem"
+                                             Header="全选"
+                                             Click="SelectAllSnapshotsMenuItem_Click"/>
+                                </ContextMenu>
+                            </ListBox.ContextMenu>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Padding="10" BorderThickness="0,0,0,1" BorderBrush="#E0E0E0" Background="Transparent">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="32"/>
+                                            <ColumnDefinition Width="3"/>
+                                            <ColumnDefinition Width="80"/>
+                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- 优先快照星标（独立列） -->
+                                        <TextBlock Grid.Column="0"
+                                                   Text="⭐"
+                                                   FontSize="32"
+                                                   Foreground="#FFD700"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"
+                                                   ToolTip="这是当前优先快照，极速恢复时会优先加载此快照">
+                                            <TextBlock.Effect>
+                                                <DropShadowEffect Color="#FF8C00" BlurRadius="3" ShadowDepth="0" Opacity="0.8"/>
+                                            </TextBlock.Effect>
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsPrioritySnapshot}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+
+                                        <!-- 截图缩略图 -->
+                                        <Border Grid.Column="2"
+                                                BorderBrush="#CCCCCC"
+                                                BorderThickness="1"
+                                                CornerRadius="4"
+                                                Background="#F5F5F5">
+                                            <Image Width="70" Height="40"
+                                                   Stretch="Uniform"
+                                                   VerticalAlignment="Center"
+                                                   HorizontalAlignment="Center">
+                                                <Image.Source>
+                                                    <Binding Path="SnapshotName"
+                                                             Converter="{StaticResource SnapshotThumbnailConverter}"/>
+                                                </Image.Source>
+                                            </Image>
+                                        </Border>
+
+                                        <!-- 快照信息 -->
+                                        <StackPanel Grid.Column="4" VerticalAlignment="Center">
+                                            <TextBlock FontWeight="Bold"
+                                                       FontSize="13"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Margin="0,0,0,2">
+                                                <Run Text="{Binding Title}"/>
+                                            </TextBlock>
+                                            <TextBlock FontSize="11" Foreground="#666666" Margin="0,0,0,2">
+                                                <Run Text="📁 "/>
+                                                <Run Text="{Binding FileCount}"/>
+                                                <Run Text=" 个文件 • "/>
+                                                <Run Text="{Binding SizeDisplay}"/>
+                                                <Run Text=" • "/>
+                                                <Run Text="{Binding TimeDisplay}"/>
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding Description}"
+                                                       FontSize="10"
+                                                       Foreground="#888888"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       MaxHeight="15"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <!-- 加载提示 -->
+                        <Border x:Name="LoadingSnapshotsOverlay"
+                               Grid.Row="3"
+                               Background="#F8F9FA"
+                               BorderBrush="#3498DB"
+                               BorderThickness="2"
+                               CornerRadius="5"
+                               Visibility="Collapsed"
+                               HorizontalAlignment="Stretch"
+                               VerticalAlignment="Stretch">
+                            <StackPanel HorizontalAlignment="Center"
+                                       VerticalAlignment="Center">
+                                <TextBlock Text="⏳ 正在读取快照数据 ⏳"
+                                          FontSize="20"
+                                          FontWeight="Bold"
+                                          Foreground="#3498DB"
+                                          HorizontalAlignment="Center"
+                                          Margin="0,0,0,10"/>
+                                <TextBlock Text="请稍候..."
+                                          FontSize="14"
+                                          Foreground="#7F8C8D"
+                                          HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </GroupBox>
+
+                <!-- 快速操作按钮 -->
+                <GroupBox Header="快速操作" Padding="12" Margin="0,0,0,15">
+                    <UniformGrid Rows="1" Columns="3">
+                        <Button x:Name="SaveSnapshotButton"
+                               Content="💾 保存快照"
+                               Margin="5" Height="40"
+                               FontSize="13"
+                               Background="#27AE60" Foreground="White" FontWeight="Bold"
+                               ToolTip="创建当前目录的快照"/>
+                        <Button x:Name="RestoreSnapshotButton"
+                               Content="🔄 恢复快照"
+                               Margin="5" Height="40"
+                               FontSize="13"
+                               Background="#E74C3C" Foreground="White" FontWeight="Bold"
+                               ToolTip="从快照恢复目录"/>
+                        <Button x:Name="ManageSnapshotsButton"
+                               Content="📋 管理快照"
+                               Margin="5" Height="40"
+                               FontSize="13"
+                               Background="#3498DB" Foreground="White" FontWeight="Bold"
+                               ToolTip="打开快照管理窗口"/>
+                    </UniformGrid>
+                </GroupBox>
+
+                <!-- 重要信息区域（移到底部） -->
+                <GroupBox Header="重要信息" Padding="15" Margin="0,0,0,0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- 当前目录信息（简化显示） -->
+                        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+                            <TextBlock FontSize="11" Foreground="#666666" Margin="0,0,0,3">
+                                <Run Text="📁 当前目标目录："/>
+                                <Run x:Name="CurrentDirectoryNameRun" Text="未选择目录" FontWeight="Bold"/>
+                                <Run Text=" - "/>
+                                <Run x:Name="CurrentDirectoryPathRun" Text="请在设置中配置目标目录"/>
+                            </TextBlock>
+                        </StackPanel>
+
+                        <!-- 全局快捷键和设置按钮 -->
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock x:Name="QuickSaveHotkeyText" FontSize="10" Foreground="#666666" Margin="2">
+                                    <Run Text="💾 快速保存: "/>
+                                    <Run x:Name="QuickSaveHotkeyRun" Text="Ctrl+Alt+S"/>
+                                </TextBlock>
+                                <TextBlock x:Name="SuperQuickSaveHotkeyText" FontSize="10" Foreground="#666666" Margin="2">
+                                    <Run Text="⚡ 超级快速保存: "/>
+                                    <Run x:Name="SuperQuickSaveHotkeyRun" Text="Ctrl+Shift+S"/>
+                                </TextBlock>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock x:Name="QuickRestoreHotkeyText" FontSize="10" Foreground="#666666" Margin="2">
+                                    <Run Text="🔄 快速恢复: "/>
+                                    <Run x:Name="QuickRestoreHotkeyRun" Text="Ctrl+Alt+R"/>
+                                </TextBlock>
+                                <TextBlock x:Name="SuperQuickRestoreHotkeyText" FontSize="10" Foreground="#666666" Margin="2">
+                                    <Run Text="⚡ 超级快速恢复: "/>
+                                    <Run x:Name="SuperQuickRestoreHotkeyRun" Text="Ctrl+Shift+R"/>
+                                </TextBlock>
+                                <TextBlock x:Name="ShowHideWindowHotkeyText" FontSize="10" Foreground="#666666" Margin="2">
+                                    <Run Text="👁 显示/隐藏窗口: "/>
+                                    <Run x:Name="ShowHideWindowHotkeyRun" Text="Ctrl+Alt+D"/>
+                                </TextBlock>
+                            </StackPanel>
+                            <!-- 设置按钮 -->
+                            <Button x:Name="SettingsButton"
+                                    Grid.Column="2"
+                                    Content="⚙ 打开设置"
+                                    VerticalAlignment="Center"
+                                    Width="110" Height="32"
+                                    FontSize="12"
+                                    Margin="15,0,0,0"
+                                    Background="#9B59B6"
+                                    Foreground="White"
+                                    ToolTip="打开设置窗口管理目录、快捷键等配置"/>
+                        </Grid>
+                    </Grid>
+                </GroupBox>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- 状态栏 -->
+        <Border Grid.Row="2" Background="#34495E" Padding="10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="StatusTextBlock"
+                          Grid.Column="0"
+                          Text="就绪 - 选择快照进行操作"
+                          Foreground="White" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1"
+                          Text="目录快照工具 v1.0"
+                          Foreground="#BDC3C7" FontSize="10" VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

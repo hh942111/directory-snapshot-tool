@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" Version="0.13.7" />
+    <PackageReference Include="FluentAssertions" Version="6.12.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.0" />
+    <PackageReference Include="Moq" Version="4.20.69" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\DirectorySnapshot.Core\DirectorySnapshot.Core.csproj" />
+    <ProjectReference Include="..\..\src\DirectorySnapshot.Infrastructure\DirectorySnapshot.Infrastructure.csproj" />
+    <ProjectReference Include="..\DirectorySnapshot.Tests.Common\DirectorySnapshot.Tests.Common.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,113 @@
+# =====================================
+# .NET Build outputs
+# =====================================
+
+# Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# Build outputs (specific extensions)
+*.dll
+*.exe
+*.pdb
+*.cache
+*.props
+*.targets
+
+# =====================================
+# IDE & Editors
+# =====================================
+
+# Visual Studio
+.vs/
+*.rsuser
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Visual Studio Code
+.vscode/
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# JetBrains Rider
+.idea/
+*.sln.iml
+
+# =====================================
+# NuGet
+# =====================================
+
+*.nupkg
+*.snupkg
+**/packages/*
+!**/packages/build/
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# =====================================
+# Test Results
+# =====================================
+
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+*.trx
+*.coverage
+*.coveragexml
+TestResults/
+
+# =====================================
+# Application-specific
+# =====================================
+
+# Published outputs
+publish/
+deployment/*/bin/
+deployment/*/obj/
+
+# Application data
+**/Snapshots/
+*.log
+
+# Temporary files
+*.tmp
+*.temp
+*~
+
+# =====================================
+# Windows
+# =====================================
+
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# =====================================
+# macOS
+# =====================================
+
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# =====================================
+# Claude Code (keep local settings private)
+# =====================================
+
+.claude/settings.local.json
